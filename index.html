@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VivahaBudget - Smart Wedding Event & Vendor Planner</title>
+    <link href="https://jsdelivr.net" rel="stylesheet">
+    <style>
+        body { background-color: #fdf8f5; font-family: 'Segoe UI', sans-serif; }
+        .hero-header { background: linear-gradient(135deg, #8b0000, #c0392b); color: white; padding: 30px 0; border-bottom: 4px solid #f1c40f; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .badge-budget { background-color: #fff3cd; color: #856404; font-weight: 600; padding: 6px 12px; border-radius: 20px; }
+        .vendor-card { transition: transform 0.2s; border-left: 5px solid #8b0000; }
+        .vendor-card:hover { transform: translateY(-3px); }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hero-header text-center mb-4">
+    <div class="container">
+        <h1 class="fw-bold">💍 VivahaBudget</h1>
+        <p class="mb-0">Smart Auto-Package Wedding Planner & Vendor Booking System</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- Navigation Tabs (User vs Vendor/Admin) -->
+    <ul class="nav nav-pills justify-content-center mb-4" id="portalTabs">
+        <li class="nav-item">
+            <button class="nav-link active fw-bold" onclick="switchTab('user')">👰 User Event Planner</button>
+        </li>
+        <li class="nav-item ms-2">
+            <button class="nav-link fw-bold" onclick="switchTab('vendor')">🏢 Vendor / Admin Portal (<span id="pendingCount">0</span>)</button>
+        </li>
+    </ul>
+
+    <!-- ==================== USER PORTAL ==================== -->
+    <div id="userPortal">
+        <!-- Budget Input Card -->
+        <div class="card p-4 mb-4">
+            <h4 class="text-danger fw-bold mb-3">1. Enter Your Wedding Details</h4>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Total Wedding Budget (₹)</label>
+                    <input type="number" id="totalBudget" class="form-control form-control-lg" placeholder="e.g. 500000" value="500000">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Select City</label>
+                    <select id="citySelect" class="form-select form-select-lg">
+                        <option value="All">All Cities</option>
+                        <option value="Kurnool" selected>Kurnool</option>
+                        <option value="Hyderabad">Hyderabad</option>
+                        <option value="Vijayawada">Vijayawada</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Wedding Date</label>
+                    <input type="date" id="eventDate" class="form-control form-control-lg">
+                </div>
+            </div>
+            <div class="mt-3 text-end">
+                <button class="btn btn-danger btn-lg px-4 fw-bold" onclick="generateSmartPlan()">✨ Auto-Select Best Vendors</button>
+            </div>
+        </div>
+
+        <!-- Auto-Selected Package Results -->
+        <div id="recommendationSection" style="display:none;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold text-dark">2. Smart Auto-Selected Vendor Combo</h4>
+                <span class="badge-budget" id="savingsBadge">Total: ₹0</span>
+            </div>
+
+            <div class="row g-3 mb-4" id="vendorCardsContainer">
+                <!-- Dynamic Vendor Cards Appear Here -->
+            </div>
+
+            <div class="card p-3 bg-light text-center mb-4">
+                <button class="btn btn-success btn-lg fw-bold w-50 mx-auto" onclick="bookAllVendors()">✅ Book Complete Combo Package Now</button>
+            </div>
+        </div>
+
+        <!-- User's Booked History -->
+        <div class="card p-4">
+            <h4 class="fw-bold text-secondary mb-3">📋 My Booked Vendors & Status</h4>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Category</th>
+                            <th>Vendor Name</th>
+                            <th>City</th>
+                            <th>Event Date</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userBookingsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VENDOR / ADMIN PORTAL ==================== -->
+    <div id="vendorPortal" style="display:none;">
+        <div class="row g-4">
+            <!-- Add New Vendor Form -->
+            <div class="col-md-4">
+                <div class="card p-4">
+                    <h5 class="fw-bold text-danger mb-3">➕ Register New Vendor</h5>
+                    <input type="text" id="vName" class="form-control mb-2" placeholder="Business Name">
+                    <select id="vCategory" class="form-select mb-2">
+                        <option value="Hall">Function Hall</option>
+                        <option value="Catering">Catering</option>
+                        <option value="Decoration">Decoration</option>
+                        <option value="Photography">Photography</option>
+                    </select>
+                    <select id="vCity" class="form-select mb-2">
+                        <option value="Kurnool">Kurnool</option>
+                        <option value="Hyderabad">Hyderabad</option>
+                        <option value="Vijayawada">Vijayawada</option>
+                    </select>
+                    <input type="number" id="vPrice" class="form-control mb-2" placeholder="Package Price (₹)">
+                    <input type="text" id="vDesc" class="form-control mb-3" placeholder="Short Description">
+                    <button class="btn btn-dark w-100 fw-bold" onclick="addNewVendor()">Add Vendor</button>
+                </div>
+            </div>
+
+            <!-- Manage Booking Requests -->
+            <div class="col-md-8">
+                <div class="card p-4">
+                    <h5 class="fw-bold text-primary mb-3">📩 Incoming Booking Requests (Approve / Reject)</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Vendor</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminBookingsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Default Vendors Database (Stored in Browser LocalStorage)
+    const defaultVendors = [
+        { id: 1, name: "Sri Lakshmi Function Hall", category: "Hall", city: "Kurnool", price: 60000, desc: "Non-AC Hall for 300 guests" },
+        { id: 2, name: "Royal Convention Center", category: "Hall", city: "Kurnool", price: 140000, desc: "AC Hall with Dining for 600 guests" },
+        { id: 3, name: "Grand Mourya Palace", category: "Hall", city: "Hyderabad", price: 280000, desc: "Luxury Banquet Hall for 1000 guests" },
+        { id: 4, name: "Padmavathi Mandapam", category: "Hall", city: "Vijayawada", price: 90000, desc: "Traditional Mandapam for 400 guests" },
+
+        { id: 5, name: "Annapurna Tiffins & Meals", category: "Catering", city: "Kurnool", price: 80000, desc: "Traditional Veg Meals (300 plates)" },
+        { id: 6, name: "Srinivasa Royal Caterers", category: "Catering", city: "Kurnool", price: 190000, desc: "Grand Veg & Non-Veg Buffet (600 plates)" },
+        { id: 7, name: "Ruchulu Grand Catering", category: "Catering", city: "Hyderabad", price: 380000, desc: "25-Item Royal Wedding Feast" },
+        { id: 8, name: "Balaji Brahmin Catering", category: "Catering", city: "Vijayawada", price: 120000, desc: "Authentic Telugu Bhojanam" },
+
+        { id: 9, name: "Simple Marigold Decor", category: "Decoration", city: "Kurnool", price: 30000, desc: "Basic Mandap & Entrance Flowers" },
+        { id: 10, name: "Rose & Orchids Events", category: "Decoration", city: "Kurnool", price: 70000, desc: "Fresh Flowers Stage + LED Lighting" },
+        { id: 11, name: "Dream Weddings Decor", category: "Decoration", city: "Hyderabad", price: 140000, desc: "Royal Palace Theme & Haldi Setup" },
+        { id: 12, name: "Nandini Flower Arts", category: "Decoration", city: "Vijayawada", price: 45000, desc: "Jasmine & Banana Leaf Mandap" },
+
+        { id: 13, name: "Star Digital Studio", category: "Photography", city: "Kurnool", price: 30000, desc: "Traditional Photo + Full HD Video" },
+        { id: 14, name: "Click Moments Studio", category: "Photography", city: "Kurnool", price: 65000, desc: "Candid + Cinematic Teaser + Album" },
+        { id: 15, name: "Pixel Stories Films", category: "Photography", city: "Hyderabad", price: 135000, desc: "Drone + Pre-Wedding + 4K Video" },
+        { id: 16, name: "Kiran Candid Clicks", category: "Photography", city: "Vijayawada", price: 45000, desc: "Candid + Traditional Combo" }
+    ];
+
+    let vendors = JSON.parse(localStorage.getItem('vivaha_vendors')) || defaultVendors;
+    let bookings = JSON.parse(localStorage.getItem('vivaha_bookings')) || [];
+    let selectedCombo = [];
+
+    // Set default date to 7 days from today
+    document.getElementById('eventDate').valueAsDate = new Date(Date.now() + 86400000 * 7);
+
+    // Budget Split Percentages: Hall 30%, Catering 40%, Decoration 15%, Photography 15%
+    const splitRules = { Hall: 0.30, Catering: 0.40, Decoration: 0.15, Photography: 0.15 };
+
+    function generateSmartPlan() {
+        const budget = parseInt(document.getElementById('totalBudget').value);
+        const city = document.getElementById('citySelect').value;
+
+        if (!budget || budget < 100000) {
+            alert("Please enter a valid budget of at least ₹1,00,000");
+            return;
+        }
+
+        selectedCombo = [];
+        const categories = ["Hall", "Catering", "Decoration", "Photography"];
+
+        categories.forEach(cat => {
+            const maxCatBudget = budget * splitRules[cat];
+            let matches = vendors.filter(v => 
+                v.category === cat && 
+                (city === "All" || v.city === city) && 
+                v.price <= maxCatBudget
+            );
+
+            if (matches.length === 0) {
+                matches = vendors.filter(v => v.category === cat && (city === "All" || v.city === city));
+                matches.sort((a, b) => a.price - b.price);
+                if (matches.length > 0) selectedCombo.push(matches[0]);
+            } else {
+                matches.sort((a, b) => b.price - a.price);
+                selectedCombo.push(matches[0]);
+            }
+        });
+
+        renderSelectedCombo(budget);
+    }
+
+    function renderSelectedCombo(totalBudget) {
+        const container = document.getElementById('vendorCardsContainer');
+        container.innerHTML = "";
+        let totalCost = 0;
+
+        selectedCombo.forEach((v, index) => {
+            totalCost += v.price;
+            container.innerHTML += `
+                <div class="col-md-6">
+                    <div class="card vendor-card p-3 h-100">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-danger">${v.category}</span>
+                            <span class="text-muted small">📍 ${v.city}</span>
+                        </div>
+                        <h5 class="fw-bold mt-2 mb-1">${v.name}</h5>
+                        <p class="text-muted small mb-2">${v.desc}</p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <h5 class="text-success fw-bold mb-0">₹${v.price.toLocaleString('en-IN')}</h5>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="swapVendor('${v.category}', ${index})">🔄 Swap Option</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        const diff = totalBudget - totalCost;
+        const badgeText = diff >= 0 
+            ? `Total Package: ₹${totalCost.toLocaleString('en-IN')} (Saved ₹${diff.toLocaleString('en-IN')}!)`
+            : `Total Package: ₹${totalCost.toLocaleString('en-IN')} (Over budget by ₹${Math.abs(diff).toLocaleString('en-IN')})`;
+
+        document.getElementById('savingsBadge').innerText = badgeText;
+        document.getElementById('recommendationSection').style.display = "block";
+    }
+
+    function swapVendor(category, comboIndex) {
+        const city = document.getElementById('citySelect').value;
+        const options = vendors.filter(v => v.category === category && (city === "All" || v.city === city));
+        if (options.length <= 1) {
+            alert("No other vendors available in this city for " + category);
+            return;
+        }
+        const currentId = selectedCombo[comboIndex].id;
+        const nextIndex = (options.findIndex(v => v.id === currentId) + 1) % options.length;
+        selectedCombo[comboIndex] = options[nextIndex];
+        renderSelectedCombo(parseInt(document.getElementById('totalBudget').value));
+    }
+
+    function bookAllVendors() {
+        const date = document.getElementById('eventDate').value;
+        if (!date) { alert("Please select a wedding date!"); return; }
+
+        selectedCombo.forEach(v => {
+            bookings.push({
+                bookingId: Date.now() + Math.random(),
+                vendorName: v.name,
+                category: v.category,
+                city: v.city,
+                date: date,
+                price: v.price,
+                status: "Pending"
+            });
+        });
+
+        localStorage.setItem('vivaha_bookings', JSON.stringify(bookings));
+        alert("🎉 All 4 Vendors Booked Successfully! Check status below.");
+        renderTables();
+    }
+
+    function addNewVendor() {
+        const name = document.getElementById('vName').value;
+        const category = document.getElementById('vCategory').value;
+        const city = document.getElementById('vCity').value;
+        const price = parseInt(document.getElementById('vPrice').value);
+        const desc = document.getElementById('vDesc').value || "Custom Wedding Package";
+
+        if (!name || !price) { alert("Enter Vendor Name and Price!"); return; }
+
+        vendors.push({ id: Date.now(), name, category, city, price, desc });
+        localStorage.setItem('vivaha_vendors', JSON.stringify(vendors));
+        alert("✅ New Vendor Added! Go to User Planner to see it.");
+        document.getElementById('vName').value = "";
+        document.getElementById('vPrice').value = "";
+    }
+
+    function updateStatus(index, newStatus) {
+        bookings[index].status = newStatus;
+        localStorage.setItem('vivaha_bookings', JSON.stringify(bookings));
+        renderTables();
+    }
+
+    function renderTables() {
+        const userTbody = document.getElementById('userBookingsTable');
+        const adminTbody = document.getElementById('adminBookingsTable');
+        userTbody.innerHTML = "";
+        adminTbody.innerHTML = "";
+
+        let pendingCount = 0;
+
+        bookings.forEach((b, i) => {
+            if (b.status === "Pending") pendingCount++;
+            const badgeClass = b.status === "Approved" ? "bg-success" : (b.status === "Rejected" ? "bg-danger" : "bg-warning text-dark");
+
+            userTbody.innerHTML += `
+                <tr>
+                    <td>${b.category}</td>
+                    <td class="fw-bold">${b.vendorName}</td>
+                    <td>${b.city}</td>
+                    <td>${b.date}</td>
+                    <td>₹${b.price.toLocaleString('en-IN')}</td>
+                    <td><span class="badge ${badgeClass}">${b.status}</span></td>
+                </tr>
+            `;
+
+            adminTbody.innerHTML += `
+                <tr>
+                    <td class="fw-bold">${b.vendorName}</td>
+                    <td>${b.category}</td>
+                    <td>${b.date}</td>
+                    <td>₹${b.price.toLocaleString('en-IN')}</td>
+                    <td><span class="badge ${badgeClass}">${b.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-success" onclick="updateStatus(${i}, 'Approved')">✔ Approve</button>
+                        <button class="btn btn-sm btn-danger" onclick="updateStatus(${i}, 'Rejected')">✖ Reject</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('pendingCount').innerText = pendingCount;
+    }
+
+    function switchTab(tab) {
+        document.getElementById('userPortal').style.display = tab === 'user' ? 'block' : 'none';
+        document.getElementById('vendorPortal').style.display = tab === 'vendor' ? 'block' : 'none';
+        const buttons = document.querySelectorAll('#portalTabs .nav-link');
+        buttons[0].classList.toggle('active', tab === 'user');
+        buttons[1].classList.toggle('active', tab === 'vendor');
+    }
+
+    // Load initial data
+    renderTables();
+    generateSmartPlan();
+</script>
+</body>
+</html>
